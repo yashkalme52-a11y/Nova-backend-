@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+backend/__pycache__/
+cloudai_pdf.db
+*.log
+uploads/
+processed/
+dump.rdb
+
+# Node
+node_modules/
+frontend/node_modules/
+.next/
+frontend/.next/
+dist/
+build/
+*.local
+
+# OS
+.DS_Store
