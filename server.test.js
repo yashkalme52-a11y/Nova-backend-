@@ -141,4 +141,17 @@ describe('ORUVIA API Integration Tests', () => {
     expect(res.statusCode).toEqual(200);
     expect(res.body.settings).toHaveProperty('language');
   });
+
+  test('GET /api/legal/privacy - fetch Privacy Policy document', async () => {
+    const res = await request(app).get('/api/legal/privacy');
+    expect(res.statusCode).toEqual(200);
+    expect(res.body).toHaveProperty('title', 'ORUVIA Privacy Policy');
+    expect(res.body.content).toContain('ORUVIA is built on a core principle');
+  });
+
+  test('GET /api/legal/terms - fetch Terms of Service document', async () => {
+    const res = await request(app).get('/api/legal/terms');
+    expect(res.statusCode).toEqual(200);
+    expect(res.body).toHaveProperty('title', 'ORUVIA Terms of Service');
+  });
 });

@@ -15,6 +15,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { FamilyModal } from './components/FamilyModal';
 import { PremiumModal } from './components/PremiumModal';
 import AssistantModal from './components/AssistantModal';
+import LegalModal from './components/LegalModal';
 
 function AppContent() {
   const [activeTab, setActiveTab] = useState('home');
@@ -28,6 +29,9 @@ function AppContent() {
   const [showFamily, setShowFamily] = useState(false);
   const [showPremium, setShowPremium] = useState(false);
   const [showAssistant, setShowAssistant] = useState(false);
+  const [legalDocType, setLegalDocType] = useState(null);
+
+  const openLegalDoc = (type) => setLegalDocType(type);
 
   const handleSavedAction = () => {};
 
@@ -98,6 +102,7 @@ function AppContent() {
             setShowAccount(false);
             setShowPremium(true);
           }}
+          onOpenLegal={openLegalDoc}
         />
       )}
 
@@ -108,6 +113,7 @@ function AppContent() {
             setShowSettings(false);
             setShowFamily(true);
           }}
+          onOpenLegal={openLegalDoc}
         />
       )}
 
@@ -120,6 +126,14 @@ function AppContent() {
       {showPremium && (
         <PremiumModal
           onClose={() => setShowPremium(false)}
+          onOpenLegal={openLegalDoc}
+        />
+      )}
+
+      {legalDocType && (
+        <LegalModal
+          docType={legalDocType}
+          onClose={() => setLegalDocType(null)}
         />
       )}
 

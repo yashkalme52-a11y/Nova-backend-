@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import Logo from './Logo';
 
-export const AccountModal = ({ onClose, onOpenPremium }) => {
+export const AccountModal = ({ onClose, onOpenPremium, onOpenLegal }) => {
   const { t } = useSettings();
   const { user, login, register, googleLogin, logout } = useAuth();
 
@@ -224,6 +224,17 @@ export const AccountModal = ({ onClose, onOpenPremium }) => {
             <button className="btn-secondary" style={{ width: '100%' }} onClick={handleGoogleSim}>
               Google Sign-In
             </button>
+
+            <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+              By signing up, you agree to our{' '}
+              <span style={{ color: 'var(--accent-cyan)', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => onOpenLegal && onOpenLegal('terms')}>
+                Terms
+              </span>{' '}
+              &{' '}
+              <span style={{ color: 'var(--accent-cyan)', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => onOpenLegal && onOpenLegal('privacy')}>
+                Privacy Policy
+              </span>.
+            </div>
           </div>
         )}
       </div>

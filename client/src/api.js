@@ -81,5 +81,8 @@ export const api = {
   verifyPremium: () => request('/premium/verify', { method: 'POST' }),
 
   // Suggestions
-  getSuggestions: () => request('/suggestions')
+  getSuggestions: () => request('/suggestions'),
+
+  // Legal
+  getLegalDoc: (docType) => request(`/legal/${docType}`)
 };

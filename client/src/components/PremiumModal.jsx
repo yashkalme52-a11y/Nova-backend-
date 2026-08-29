@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import Logo from './Logo';
 
-export const PremiumModal = ({ onClose }) => {
+export const PremiumModal = ({ onClose, onOpenLegal }) => {
   const { t } = useSettings();
   const { user, refreshUser } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -124,6 +124,17 @@ export const PremiumModal = ({ onClose }) => {
             </button>
           </div>
         )}
+
+        <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
+          See our{' '}
+          <span style={{ color: 'var(--accent-cyan)', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => onOpenLegal && onOpenLegal('premium_terms')}>
+            Premium Purchase Terms
+          </span>{' '}
+          &{' '}
+          <span style={{ color: 'var(--accent-cyan)', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => onOpenLegal && onOpenLegal('privacy')}>
+            Privacy Policy
+          </span>.
+        </div>
       </div>
     </div>
   );

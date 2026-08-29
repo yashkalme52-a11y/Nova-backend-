@@ -29,7 +29,7 @@ const CURRENCIES = [
   { code: 'AUD', symbol: '$', label: 'AUD ($)' }
 ];
 
-export const SettingsModal = ({ onClose, onOpenFamily }) => {
+export const SettingsModal = ({ onClose, onOpenFamily, onOpenLegal }) => {
   const { t, settings, updateSettings } = useSettings();
   const { user, deleteAccount, exportData } = useAuth();
   const [activeSection, setActiveSection] = useState('general');
@@ -275,6 +275,16 @@ export const SettingsModal = ({ onClose, onOpenFamily }) => {
             <button className="btn-danger" style={{ width: '100%', padding: '10px', background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', border: '1px solid #ef4444', borderRadius: '12px', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }} onClick={deleteAccount}>
               <Trash2 size={16} /> Permanently Delete Account
             </button>
+
+            <div style={{ marginTop: '10px', textAlign: 'center', fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'center', gap: '12px' }}>
+              <span style={{ color: 'var(--accent-cyan)', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => onOpenLegal && onOpenLegal('privacy')}>
+                Privacy Policy
+              </span>
+              <span>•</span>
+              <span style={{ color: 'var(--accent-cyan)', cursor: 'pointer', textDecoration: 'underline' }} onClick={() => onOpenLegal && onOpenLegal('terms')}>
+                Terms of Service
+              </span>
+            </div>
           </div>
         )}
       </div>
