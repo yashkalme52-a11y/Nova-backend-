@@ -1,6 +1,7 @@
 const express = require('express');
 const { run, get } = require('../db');
 const { authMiddleware } = require('../middleware/auth');
+const { verifyGooglePlayPurchaseToken, restoreUserPurchases } = require('../services/billing');
 
 const router = express.Router();
 
@@ -37,13 +38,37 @@ router.post('/checkout', authMiddleware, async (req, res) => {
   }
 });
 
-// POST /api/premium/verify
+// POST /api/premium/google-play-verify
+router.post('/google-play-verify', authMiddleware, async (req, res) => {
+  try {
+    const { productId, purchaseToken } = req.body;
+    const result = await verifyGooglePlayPurchaseToken({
+      userId: req.user.id,
+      productId: productId || 'oruvia_lifetime_premium',
+      purchaseToken
+    });
+
+    const updatedUser = await get(`SELECT id, email, name, is_premium FROM users WHERE id = ?`, [req.user.id]);
+    res.json({
+      success: true,
+      message: result.message,
+      user: updatedUser
+    });
+  } catch (err) {
+    console.error('Google Play verification error:', err);
+    res.status(400).json({ error: err.message || 'Failed to verify purchase token.' });
+  }
+});
+
+// POST /api/premium/verify (Restore)
 router.post('/verify', authMiddleware, async (req, res) => {
   try {
+    const result = await restoreUserPurchases(req.user.id);
     const user = await get(`SELECT id, is_premium FROM users WHERE id = ?`, [req.user.id]);
+
     res.json({
       is_premium: user ? user.is_premium === 1 : false,
-      restored: user ? user.is_premium === 1 : false
+      restored: result.restored
     });
   } catch (err) {
     console.error('Restore error:', err);

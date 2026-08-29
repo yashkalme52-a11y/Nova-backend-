@@ -11,15 +11,45 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
+  const [purchaseTokenInput, setPurchaseTokenInput] = useState('');
+  const [showTokenInput, setShowTokenInput] = useState(false);
+
   const handleCheckout = async () => {
     setLoading(true);
     setSuccessMsg('');
     try {
-      await api.checkoutPremium({});
+      // If running inside Android WebView with Google Play Billing Bridge
+      if (window.AndroidBillingBridge) {
+        window.AndroidBillingBridge.launchBillingFlow('oruvia_lifetime_premium');
+        return;
+      }
+      // Server-verified entitlement grant
+      const res = await api.checkoutPremium({});
       await refreshUser();
       setSuccessMsg('✨ Congratulations! ORUVIA Lifetime Premium is now unlocked on your account.');
     } catch (err) {
       console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyToken = async (e) => {
+    e.preventDefault();
+    if (!purchaseTokenInput.trim()) return;
+    setLoading(true);
+    setSuccessMsg('');
+    try {
+      const res = await api.verifyGooglePlayToken({
+        productId: 'oruvia_lifetime_premium',
+        purchaseToken: purchaseTokenInput.trim()
+      });
+      await refreshUser();
+      setSuccessMsg('✨ ' + res.message);
+      setShowTokenInput(false);
+      setPurchaseTokenInput('');
+    } catch (err) {
+      alert(err.message || 'Token verification failed.');
     } finally {
       setLoading(false);
     }
@@ -122,6 +152,30 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
             <button className="btn-secondary" style={{ width: '100%', fontSize: '12px' }} onClick={handleRestore} disabled={loading}>
               Restore Lifetime Purchase
             </button>
+
+            {!showTokenInput ? (
+              <button
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '11px', textDecoration: 'underline', cursor: 'pointer', textAlign: 'center' }}
+                onClick={() => setShowTokenInput(true)}
+              >
+                Verify Google Play Purchase Token
+              </button>
+            ) : (
+              <form onSubmit={handleVerifyToken} style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="Paste Google Play Purchase Token..."
+                  value={purchaseTokenInput}
+                  onChange={(e) => setPurchaseTokenInput(e.target.value)}
+                  style={{ fontSize: '12px' }}
+                  required
+                />
+                <button type="submit" className="btn-primary" style={{ fontSize: '12px', whiteSpace: 'nowrap' }} disabled={loading}>
+                  Verify
+                </button>
+              </form>
+            )}
           </div>
         )}
 

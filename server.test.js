@@ -154,4 +154,41 @@ describe('ORUVIA API Integration Tests', () => {
     expect(res.statusCode).toEqual(200);
     expect(res.body).toHaveProperty('title', 'ORUVIA Terms of Service');
   });
+
+  test('POST /api/premium/google-play-verify - verify purchase token and grant lifetime entitlement idempotently', async () => {
+    const purchaseToken = 'gp_token_test_' + Date.now();
+    const res = await request(app)
+      .post('/api/premium/google-play-verify')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        productId: 'oruvia_lifetime_premium',
+        purchaseToken
+      });
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.user.is_premium).toBe(1);
+
+    // Verify idempotency on second submission
+    const res2 = await request(app)
+      .post('/api/premium/google-play-verify')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        productId: 'oruvia_lifetime_premium',
+        purchaseToken
+      });
+
+    expect(res2.statusCode).toEqual(200);
+    expect(res2.body.success).toBe(true);
+  });
+
+  test('POST /api/analytics/event - privacy-safe event logging', async () => {
+    const res = await request(app)
+      .post('/api/analytics/event')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ event_name: 'reminder_created' });
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.success).toBe(true);
+  });
 });

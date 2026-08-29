@@ -78,6 +78,7 @@ export const api = {
   // Premium
   getPremiumStatus: () => request('/premium/status'),
   checkoutPremium: (data) => request('/premium/checkout', { method: 'POST', body: JSON.stringify(data) }),
+  verifyGooglePlayToken: (data) => request('/premium/google-play-verify', { method: 'POST', body: JSON.stringify(data) }),
   verifyPremium: () => request('/premium/verify', { method: 'POST' }),
 
   // Suggestions

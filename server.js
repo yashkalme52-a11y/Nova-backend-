@@ -14,10 +14,16 @@ const premiumRouter = require('./server/routes/premium');
 const suggestionsRouter = require('./server/routes/suggestions');
 const assistantRouter = require('./server/routes/assistant');
 const legalRouter = require('./server/routes/legal');
+const analyticsRouter = require('./server/routes/analytics');
+const { rateLimiter } = require('./server/middleware/rateLimit');
 
 const app = express();
 app.use(cors({ origin: '*' }));
 app.use(express.json());
+
+// Apply rate limiting on sensitive API paths
+app.use('/api/auth', rateLimiter({ windowMs: 15 * 60 * 1000, max: 50 }));
+app.use('/api/assistant', rateLimiter({ windowMs: 5 * 60 * 1000, max: 30 }));
 
 // REST API Routes
 app.use('/api/auth', authRouter);
@@ -31,6 +37,7 @@ app.use('/api/premium', premiumRouter);
 app.use('/api/suggestions', suggestionsRouter);
 app.use('/api/assistant', assistantRouter);
 app.use('/api/legal', legalRouter);
+app.use('/api/analytics', analyticsRouter);
 
 // Serve static frontend build assets from dist
 const distPath = path.join(__dirname, 'dist');

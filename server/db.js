@@ -140,6 +140,29 @@ async function initDb() {
     )
   `);
 
+  await run(`
+    CREATE TABLE IF NOT EXISTS purchases (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      product_id TEXT NOT NULL,
+      purchase_token TEXT UNIQUE NOT NULL,
+      provider TEXT DEFAULT 'google_play',
+      status TEXT DEFAULT 'VERIFIED',
+      amount TEXT DEFAULT '$29.99',
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS analytics_events (
+      id TEXT PRIMARY KEY,
+      user_id TEXT DEFAULT NULL,
+      event_name TEXT NOT NULL,
+      timestamp TEXT NOT NULL
+    )
+  `);
+
   console.log('Database tables initialized successfully!');
 }
 
