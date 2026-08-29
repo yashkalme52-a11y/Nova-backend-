@@ -1,0 +1,132 @@
+import React, { useState } from 'react';
+import { Sparkles, Check, X, ShieldCheck, Zap, Users, Cloud, Search, Lock } from 'lucide-react';
+import { useSettings } from '../context/SettingsContext';
+import { useAuth } from '../context/AuthContext';
+import { api } from '../api';
+
+export const PremiumModal = ({ onClose }) => {
+  const { t } = useSettings();
+  const { user, refreshUser } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
+
+  const handleCheckout = async () => {
+    setLoading(true);
+    setSuccessMsg('');
+    try {
+      const res = await api.checkoutPremium({});
+      await refreshUser();
+      setSuccessMsg('✨ Congratulations! ORUVIA Lifetime Premium is now unlocked on your account.');
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    setLoading(true);
+    try {
+      const res = await api.verifyPremium();
+      await refreshUser();
+      if (res.is_premium) {
+        setSuccessMsg('Purchases verified! Premium active.');
+      } else {
+        alert('No existing lifetime purchase record found for this account.');
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const isPremium = user && user.is_premium === 1;
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content" style={{ maxWidth: '560px' }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Sparkles color="#f59e0b" size={24} />
+            <h3 style={{ fontSize: '20px', fontWeight: 700 }}>ORUVIA Premium</h3>
+          </div>
+          <button className="btn-icon" style={{ width: '36px', height: '36px' }} onClick={onClose}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="glass-card" style={{
+          background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(72, 202, 228, 0.2))',
+          borderColor: '#f59e0b',
+          textAlign: 'center',
+          padding: '24px 16px',
+          marginBottom: '20px'
+        }}>
+          <span className="badge" style={{ background: '#f59e0b', color: '#050914', marginBottom: '8px' }}>
+            {t.oneTimePurchase}
+          </span>
+          <h2 style={{ fontSize: '28px', fontWeight: 800, margin: '8px 0', color: 'var(--text-primary)' }}>
+            $29.99 <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-secondary)' }}>/ Pay once, own forever</span>
+          </h2>
+          <p style={{ fontSize: '13px', color: 'var(--text-secondary)', maxWidth: '380px', margin: '0 auto' }}>
+            No subscriptions. No monthly billing. Permanent account entitlement across all your devices.
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '20px' }}>
+          {[
+            { icon: Zap, title: 'Unlimited Items & Lists', desc: 'No limits on shopping items, reminders, or stored locations.' },
+            { icon: Users, title: 'Family Sharing', desc: 'Sync lists, reminders, and items securely with your family.' },
+            { icon: Cloud, title: 'Cloud Backup & Sync', desc: 'All data permanently saved and backed up on private database.' },
+            { icon: Search, title: 'Advanced Search & JSON Exports', desc: 'Full universal cross-module search and raw data export.' },
+            { icon: Sparkles, title: 'Smart Voice AI Parsing', desc: 'Direct voice-to-structure intelligence for instant quick adds.' }
+          ].map((f, i) => {
+            const Icon = f.icon;
+            return (
+              <div key={i} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '10px',
+                  background: 'var(--pill-bg)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <Icon size={16} color="var(--accent-cyan)" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: 600 }}>{f.title}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{f.desc}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {successMsg && (
+          <div style={{ padding: '12px', borderRadius: '12px', background: 'rgba(34, 197, 94, 0.15)', color: '#4ade80', fontSize: '13px', textAlign: 'center', marginBottom: '16px' }}>
+            {successMsg}
+          </div>
+        )}
+
+        {isPremium ? (
+          <div style={{ textAlign: 'center', padding: '12px', background: 'var(--pill-bg)', borderRadius: '12px', fontWeight: 600, color: 'var(--accent-cyan)' }}>
+            ✓ Premium Lifetime Access Active
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <button className="btn-primary" style={{ width: '100%', fontSize: '16px', padding: '14px' }} onClick={handleCheckout} disabled={loading}>
+              <ShieldCheck size={20} /> Unlock Lifetime Access ($29.99)
+            </button>
+            <button className="btn-secondary" style={{ width: '100%', fontSize: '12px' }} onClick={handleRestore} disabled={loading}>
+              Restore Lifetime Purchase
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

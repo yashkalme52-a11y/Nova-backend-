@@ -1,0 +1,184 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const { run, get, all } = require('../db');
+const { authMiddleware, generateToken } = require('../middleware/auth');
+
+const router = express.Router();
+
+function generateId() {
+  return 'usr_' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36);
+}
+
+// POST /api/auth/register
+router.post('/register', async (req, res) => {
+  try {
+    const { email, password, name } = req.body;
+    if (!email || !password || !name) {
+      return res.status(400).json({ error: 'Email, password, and name are required.' });
+    }
+
+    const existingUser = await get(`SELECT id FROM users WHERE email = ?`, [email.toLowerCase().trim()]);
+    if (existingUser) {
+      return res.status(400).json({ error: 'An account with this email already exists.' });
+    }
+
+    const userId = generateId();
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const createdAt = new Date().toISOString();
+
+    await run(
+      `INSERT INTO users (id, email, password, name, is_premium, family_group_id, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?)`,
+      [userId, email.toLowerCase().trim(), hashedPassword, name.trim(), createdAt]
+    );
+
+    await run(
+      `INSERT INTO settings (user_id, language, theme, currency, time_format, timezone, first_day_of_week) VALUES (?, 'en', 'dark', 'USD', '12h', 'UTC', 'monday')`,
+      [userId]
+    );
+
+    const token = generateToken(userId);
+    const user = { id: userId, email: email.toLowerCase().trim(), name: name.trim(), is_premium: 0, family_group_id: null };
+    const settings = { language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday' };
+
+    res.status(201).json({ token, user, settings });
+  } catch (err) {
+    console.error('Register error:', err);
+    res.status(500).json({ error: 'Failed to register account.' });
+  }
+});
+
+// POST /api/auth/login
+router.post('/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required.' });
+    }
+
+    const user = await get(`SELECT * FROM users WHERE email = ?`, [email.toLowerCase().trim()]);
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const isValidPassword = await bcrypt.compare(password, user.password);
+    if (!isValidPassword) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const token = generateToken(user.id);
+    const settings = await get(`SELECT language, theme, currency, time_format, timezone, first_day_of_week FROM settings WHERE user_id = ?`, [user.id]) || {
+      language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday'
+    };
+
+    const userObj = { id: user.id, email: user.email, name: user.name, is_premium: user.is_premium, family_group_id: user.family_group_id };
+
+    res.json({ token, user: userObj, settings });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Failed to log in.' });
+  }
+});
+
+// POST /api/auth/google
+router.post('/google', async (req, res) => {
+  try {
+    const { email, name, googleId } = req.body;
+    if (!email || !name) {
+      return res.status(400).json({ error: 'Google email and name are required.' });
+    }
+
+    let user = await get(`SELECT * FROM users WHERE email = ?`, [email.toLowerCase().trim()]);
+    if (!user) {
+      const userId = generateId();
+      const hashedPassword = await bcrypt.hash(googleId || 'google_auth_dummy_pass_' + Date.now(), 10);
+      const createdAt = new Date().toISOString();
+
+      await run(
+        `INSERT INTO users (id, email, password, name, is_premium, family_group_id, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?)`,
+        [userId, email.toLowerCase().trim(), hashedPassword, name.trim(), createdAt]
+      );
+
+      await run(
+        `INSERT INTO settings (user_id, language, theme, currency, time_format, timezone, first_day_of_week) VALUES (?, 'en', 'dark', 'USD', '12h', 'UTC', 'monday')`,
+        [userId]
+      );
+
+      user = { id: userId, email: email.toLowerCase().trim(), name: name.trim(), is_premium: 0, family_group_id: null };
+    }
+
+    const token = generateToken(user.id);
+    const settings = await get(`SELECT language, theme, currency, time_format, timezone, first_day_of_week FROM settings WHERE user_id = ?`, [user.id]);
+    const userObj = { id: user.id, email: user.email, name: user.name, is_premium: user.is_premium, family_group_id: user.family_group_id };
+
+    res.json({ token, user: userObj, settings });
+  } catch (err) {
+    console.error('Google auth error:', err);
+    res.status(500).json({ error: 'Google authentication failed.' });
+  }
+});
+
+// GET /api/auth/me
+router.get('/me', authMiddleware, async (req, res) => {
+  try {
+    const settings = await get(`SELECT language, theme, currency, time_format, timezone, first_day_of_week FROM settings WHERE user_id = ?`, [req.user.id]) || {
+      language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday'
+    };
+
+    res.json({ user: req.user, settings });
+  } catch (err) {
+    console.error('Fetch me error:', err);
+    res.status(500).json({ error: 'Failed to fetch user details.' });
+  }
+});
+
+// DELETE /api/auth/delete
+router.delete('/delete', authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    await run(`DELETE FROM shopping_items WHERE user_id = ?`, [userId]);
+    await run(`DELETE FROM things WHERE user_id = ?`, [userId]);
+    await run(`DELETE FROM reminders WHERE user_id = ?`, [userId]);
+    await run(`DELETE FROM settings WHERE user_id = ?`, [userId]);
+    await run(`DELETE FROM family_members WHERE user_id = ?`, [userId]);
+    await run(`DELETE FROM users WHERE id = ?`, [userId]);
+
+    res.json({ message: 'Account deleted successfully.' });
+  } catch (err) {
+    console.error('Delete account error:', err);
+    res.status(500).json({ error: 'Failed to delete account.' });
+  }
+});
+
+// GET /api/auth/export
+router.get('/export', authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const settings = await get(`SELECT * FROM settings WHERE user_id = ?`, [userId]);
+    const shopping = await all(`SELECT * FROM shopping_items WHERE user_id = ?`, [userId]);
+    const things = await all(`SELECT * FROM things WHERE user_id = ?`, [userId]);
+    const reminders = await all(`SELECT * FROM reminders WHERE user_id = ?`, [userId]);
+
+    const exportData = {
+      user: {
+        id: req.user.id,
+        email: req.user.email,
+        name: req.user.name,
+        is_premium: req.user.is_premium
+      },
+      settings,
+      shopping,
+      things,
+      reminders,
+      exported_at: new Date().toISOString()
+    };
+
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename="oruvia_data_${userId}.json"`);
+    res.json(exportData);
+  } catch (err) {
+    console.error('Export error:', err);
+    res.status(500).json({ error: 'Failed to export user data.' });
+  }
+});
+
+module.exports = router;

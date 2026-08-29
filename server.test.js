@@ -1,0 +1,120 @@
+const request = require('supertest');
+const { app } = require('./server');
+
+describe('ORUVIA API Integration Tests', () => {
+  let token;
+  const testEmail = `test_${Date.now()}@oruvia.com`;
+
+  test('POST /api/auth/register - register new user', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({
+        email: testEmail,
+        password: 'password123',
+        name: 'Test User'
+      });
+
+    expect(res.statusCode).toEqual(201);
+    expect(res.body).toHaveProperty('token');
+    expect(res.body.user).toHaveProperty('email', testEmail);
+    token = res.body.token;
+  });
+
+  test('POST /api/auth/login - login existing user', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: testEmail,
+        password: 'password123'
+      });
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body).toHaveProperty('token');
+  });
+
+  test('GET /api/shopping - fetch empty shopping list', async () => {
+    const res = await request(app)
+      .get('/api/shopping')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body).toHaveProperty('items');
+    expect(Array.isArray(res.body.items)).toBeTruthy();
+  });
+
+  test('POST /api/shopping - add shopping item', async () => {
+    const res = await request(app)
+      .post('/api/shopping')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Organic Milk',
+        quantity: 2,
+        category: 'Groceries'
+      });
+
+    expect(res.statusCode).toEqual(201);
+    expect(res.body.item).toHaveProperty('id');
+    expect(res.body.item.title).toEqual('Organic Milk');
+  });
+
+  test('POST /api/things - add a saved location item', async () => {
+    const res = await request(app)
+      .post('/api/things')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Passport',
+        location: 'Bedroom drawer',
+        notes: 'Top shelf'
+      });
+
+    expect(res.statusCode).toEqual(201);
+    expect(res.body.thing).toHaveProperty('id');
+    expect(res.body.thing.location).toEqual('Bedroom drawer');
+  });
+
+  test('POST /api/reminders - add a reminder', async () => {
+    const res = await request(app)
+      .post('/api/reminders')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Doctor Appointment',
+        date: '2025-12-01',
+        time: '10:00',
+        recurring: 'none'
+      });
+
+    expect(res.statusCode).toEqual(201);
+    expect(res.body.reminder).toHaveProperty('id');
+    expect(res.body.reminder.title).toEqual('Doctor Appointment');
+  });
+
+  test('GET /api/search - universal search', async () => {
+    const res = await request(app)
+      .get('/api/search?q=Passport')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.results.length).toBeGreaterThan(0);
+    expect(res.body.results[0].title).toEqual('Passport');
+  });
+
+  test('POST /api/premium/checkout - $29.99 purchase entitlement', async () => {
+    const res = await request(app)
+      .post('/api/premium/checkout')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ paymentMethodId: 'pm_card_visa' });
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.user.is_premium).toBe(1);
+  });
+
+  test('GET /api/settings - fetch preferences', async () => {
+    const res = await request(app)
+      .get('/api/settings')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.settings).toHaveProperty('language');
+  });
+});
