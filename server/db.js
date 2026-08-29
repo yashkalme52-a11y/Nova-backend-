@@ -103,9 +103,19 @@ async function initDb() {
       time_format TEXT DEFAULT '12h',
       timezone TEXT DEFAULT 'UTC',
       first_day_of_week TEXT DEFAULT 'monday',
+      voice_alerts INTEGER DEFAULT 1,
+      notification_sound INTEGER DEFAULT 1,
+      voice_language TEXT DEFAULT 'en-US',
+      voice_speed REAL DEFAULT 1.0,
       FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
     )
   `);
+
+  // Safely add missing columns to settings table for existing databases
+  try { await run(`ALTER TABLE settings ADD COLUMN voice_alerts INTEGER DEFAULT 1`); } catch (e) {}
+  try { await run(`ALTER TABLE settings ADD COLUMN notification_sound INTEGER DEFAULT 1`); } catch (e) {}
+  try { await run(`ALTER TABLE settings ADD COLUMN voice_language TEXT DEFAULT 'en-US'`); } catch (e) {}
+  try { await run(`ALTER TABLE settings ADD COLUMN voice_speed REAL DEFAULT 1.0`); } catch (e) {}
 
   await run(`
     CREATE TABLE IF NOT EXISTS family_groups (

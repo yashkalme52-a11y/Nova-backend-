@@ -59,8 +59,36 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const exportData = async () => {
+    try {
+      const data = await api.exportData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `oruvia_data_${user?.id || 'export'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      console.error(e);
+      alert('Failed to export data.');
+    }
+  };
+
+  const deleteAccount = async () => {
+    if (window.confirm('Are you sure you want to permanently delete your ORUVIA account and all associated data?')) {
+      try {
+        await api.deleteAccount();
+        logout();
+      } catch (e) {
+        console.error(e);
+        alert('Failed to delete account.');
+      }
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, googleLogin, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, register, googleLogin, logout, refreshUser, exportData, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );

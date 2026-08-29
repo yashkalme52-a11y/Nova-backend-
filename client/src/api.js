@@ -28,6 +28,10 @@ async function request(endpoint, options = {}) {
 }
 
 export const api = {
+  // Generic helper
+  post: (endpoint, data) => request(endpoint, { method: 'POST', body: JSON.stringify(data) }),
+  sendAssistantChat: (message) => request('/assistant/chat', { method: 'POST', body: JSON.stringify({ message }) }),
+
   // Auth
   register: (data) => request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
   login: (data) => request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),

@@ -5,7 +5,7 @@ describe('ORUVIA API Integration Tests', () => {
   let token;
   const testEmail = `test_${Date.now()}@oruvia.com`;
 
-  test('POST /api/auth/register - register new user', async () => {
+  test('POST /api/auth/register - register new user with 10-day trial', async () => {
     const res = await request(app)
       .post('/api/auth/register')
       .send({
@@ -17,7 +17,31 @@ describe('ORUVIA API Integration Tests', () => {
     expect(res.statusCode).toEqual(201);
     expect(res.body).toHaveProperty('token');
     expect(res.body.user).toHaveProperty('email', testEmail);
+    expect(res.body.user.is_trial_active).toBe(true);
+    expect(res.body.user.trial_days_remaining).toBe(10);
     token = res.body.token;
+  });
+
+  test('POST /api/assistant/chat - assistant parses reminder intent', async () => {
+    const res = await request(app)
+      .post('/api/assistant/chat')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ message: 'Remind me about pizza delivery in 5 minutes' });
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.action).toEqual('CREATED_REMINDER');
+    expect(res.body.reply).toContain('reminder');
+  });
+
+  test('POST /api/assistant/chat - assistant parses shopping intent', async () => {
+    const res = await request(app)
+      .post('/api/assistant/chat')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ message: 'Add milk and bread to shopping' });
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.action).toEqual('CREATED_SHOPPING');
+    expect(res.body.data.items).toContain('Milk');
   });
 
   test('POST /api/auth/login - login existing user', async () => {

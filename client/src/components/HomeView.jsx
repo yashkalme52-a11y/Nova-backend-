@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, Archive, Bell, Sparkles, CheckCircle2, Clock, Plus, ChevronRight } from 'lucide-react';
+import { ShoppingBag, Archive, Bell, Sparkles, CheckCircle2, Clock, Plus, ChevronRight, AlertCircle, Calendar } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
+import { getReminderLifecycleStatus } from '../utils/notifications';
 import { api } from '../api';
 
-export const HomeView = ({ setActiveTab, onOpenQuickAdd, onOpenVoice }) => {
+export const HomeView = ({ setActiveTab, onOpenQuickAdd, onOpenVoice, onOpenAssistant, onOpenPremium }) => {
   const { t, settings } = useSettings();
   const { user } = useAuth();
 
@@ -47,6 +48,11 @@ export const HomeView = ({ setActiveTab, onOpenQuickAdd, onOpenVoice }) => {
   const pendingShopping = shoppingItems.filter(i => i.purchased === 0);
   const activeReminders = reminders.filter(r => r.completed === 0);
 
+  // Smart attention filter
+  const dueNowReminders = activeReminders.filter(r => getReminderLifecycleStatus(r) === 'DUE_NOW');
+  const missedReminders = activeReminders.filter(r => getReminderLifecycleStatus(r) === 'MISSED');
+  const upcomingReminders = activeReminders.filter(r => getReminderLifecycleStatus(r) === 'UPCOMING' || getReminderLifecycleStatus(r) === 'SNOOZED');
+
   const handleToggleShopping = async (id) => {
     try {
       await api.toggleShopping(id);
@@ -67,6 +73,30 @@ export const HomeView = ({ setActiveTab, onOpenQuickAdd, onOpenVoice }) => {
 
   return (
     <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {/* Free Trial Banner if applicable */}
+      {user && !user.is_premium && (
+        <div className="glass-card" style={{
+          background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(45, 212, 191, 0.15))',
+          borderColor: 'var(--accent-cyan)',
+          padding: '12px 16px',
+          display: 'flex',
+          justify: 'space-between',
+          alignItems: 'center'
+        }}>
+          <div>
+            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--accent-cyan)' }}>
+              🎁 {user.trial_days_remaining > 0 ? `${user.trial_days_remaining} days remaining in your free trial` : 'Free Trial Ended'}
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+              Get lifetime access for $29.99 (One-time payment, no subscription)
+            </div>
+          </div>
+          <button className="btn-secondary" style={{ fontSize: '12px', padding: '6px 12px' }} onClick={() => onOpenPremium && onOpenPremium()}>
+            Upgrade
+          </button>
+        </div>
+      )}
+
       {/* Hero Welcome Card */}
       <div className="glass-card" style={{
         background: 'linear-gradient(135deg, rgba(28, 46, 74, 0.9), rgba(11, 19, 43, 0.9))',
@@ -78,19 +108,49 @@ export const HomeView = ({ setActiveTab, onOpenQuickAdd, onOpenVoice }) => {
           <span style={{ fontSize: '13px', color: 'var(--accent-cyan)', fontWeight: 600 }}>
             {greetingText}, {user ? user.name : 'friend'}
           </span>
-          <h2 style={{ fontSize: '24px', fontWeight: 700, margin: '6px 0 12px', color: 'var(--text-primary)' }}>
-            {t.todayOverview}
+          <h2 style={{ fontSize: '22px', fontWeight: 700, margin: '4px 0 10px', color: 'var(--text-primary)' }}>
+            Let's make today a little easier.
           </h2>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '12px' }}>
             <button className="btn-primary" onClick={onOpenQuickAdd}>
               <Plus size={18} /> {t.quickAdd}
             </button>
+            <button className="btn-secondary" onClick={onOpenAssistant} style={{ border: '1px solid var(--accent-cyan)' }}>
+              <Sparkles size={18} color="var(--accent-cyan)" /> Assistant
+            </button>
             <button className="btn-secondary" onClick={onOpenVoice}>
-              <Sparkles size={18} color="var(--accent-cyan)" /> {t.voiceAdd}
+              <Sparkles size={18} color="var(--accent-teal)" /> {t.voiceAdd}
             </button>
           </div>
         </div>
       </div>
+
+      {/* Smart Urgent Attention Bar */}
+      {(dueNowReminders.length > 0 || missedReminders.length > 0) && (
+        <div className="glass-card" style={{ background: 'rgba(239, 68, 68, 0.1)', borderColor: '#ef4444' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: '#f87171', fontWeight: 600, fontSize: '14px' }}>
+            <AlertCircle size={18} /> Immediate Attention Needed
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {dueNowReminders.map(r => (
+              <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(15, 23, 42, 0.6)', padding: '8px 12px', borderRadius: '8px' }}>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: '#f87171' }}>⏰ DUE NOW: {r.title}</span>
+                <button className="btn-icon" style={{ width: '30px', height: '30px' }} onClick={() => handleCompleteReminder(r.id)}>
+                  <CheckCircle2 size={16} />
+                </button>
+              </div>
+            ))}
+            {missedReminders.map(r => (
+              <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(15, 23, 42, 0.6)', padding: '8px 12px', borderRadius: '8px' }}>
+                <span style={{ fontSize: '13px', color: '#fca5a5' }}>⚠️ MISSED: {r.title} ({r.time})</span>
+                <button className="btn-icon" style={{ width: '30px', height: '30px' }} onClick={() => handleCompleteReminder(r.id)}>
+                  <CheckCircle2 size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Summary Counts Bar */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>

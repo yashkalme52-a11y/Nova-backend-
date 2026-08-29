@@ -12,6 +12,7 @@ const settingsRouter = require('./server/routes/settings');
 const familyRouter = require('./server/routes/family');
 const premiumRouter = require('./server/routes/premium');
 const suggestionsRouter = require('./server/routes/suggestions');
+const assistantRouter = require('./server/routes/assistant');
 
 const app = express();
 app.use(cors({ origin: '*' }));
@@ -27,6 +28,7 @@ app.use('/api/settings', settingsRouter);
 app.use('/api/family', familyRouter);
 app.use('/api/premium', premiumRouter);
 app.use('/api/suggestions', suggestionsRouter);
+app.use('/api/assistant', assistantRouter);
 
 // Serve static frontend build assets from dist
 const distPath = path.join(__dirname, 'dist');

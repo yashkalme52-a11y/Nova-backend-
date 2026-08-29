@@ -14,6 +14,7 @@ import { AccountModal } from './components/AccountModal';
 import { SettingsModal } from './components/SettingsModal';
 import { FamilyModal } from './components/FamilyModal';
 import { PremiumModal } from './components/PremiumModal';
+import AssistantModal from './components/AssistantModal';
 
 function AppContent() {
   const [activeTab, setActiveTab] = useState('home');
@@ -26,6 +27,7 @@ function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
   const [showFamily, setShowFamily] = useState(false);
   const [showPremium, setShowPremium] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
 
   const handleSavedAction = () => {};
 
@@ -39,6 +41,7 @@ function AppContent() {
         onOpenSettings={() => setShowSettings(true)}
         onOpenAccount={() => setShowAccount(true)}
         onOpenPremium={() => setShowPremium(true)}
+        onOpenAssistant={() => setShowAssistant(true)}
       />
 
       <main style={{ flex: 1, paddingBottom: '20px' }}>
@@ -47,6 +50,8 @@ function AppContent() {
             setActiveTab={setActiveTab}
             onOpenQuickAdd={() => setShowQuickAdd(true)}
             onOpenVoice={() => setShowVoiceAdd(true)}
+            onOpenAssistant={() => setShowAssistant(true)}
+            onOpenPremium={() => setShowPremium(true)}
           />
         )}
 
@@ -115,6 +120,14 @@ function AppContent() {
       {showPremium && (
         <PremiumModal
           onClose={() => setShowPremium(false)}
+        />
+      )}
+
+      {showAssistant && (
+        <AssistantModal
+          isOpen={showAssistant}
+          onClose={() => setShowAssistant(false)}
+          onActionSuccess={() => {}}
         />
       )}
     </div>

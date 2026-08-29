@@ -9,6 +9,22 @@ function generateId() {
   return 'usr_' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36);
 }
 
+function getTrialInfo(user) {
+  const isPremium = user.is_premium === 1;
+  const createdAt = new Date(user.created_at || Date.now());
+  const now = new Date();
+  const diffMs = now - createdAt;
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const trialDaysRemaining = Math.max(0, 10 - diffDays);
+  const isTrialActive = trialDaysRemaining > 0;
+  return {
+    is_premium: isPremium,
+    is_trial_active: isTrialActive,
+    trial_days_remaining: trialDaysRemaining,
+    has_access: isPremium || isTrialActive
+  };
+}
+
 // POST /api/auth/register
 router.post('/register', async (req, res) => {
   try {
@@ -37,8 +53,10 @@ router.post('/register', async (req, res) => {
     );
 
     const token = generateToken(userId);
-    const user = { id: userId, email: email.toLowerCase().trim(), name: name.trim(), is_premium: 0, family_group_id: null };
-    const settings = { language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday' };
+    const userObj = { id: userId, email: email.toLowerCase().trim(), name: name.trim(), is_premium: 0, family_group_id: null, created_at: createdAt };
+    const trialInfo = getTrialInfo(userObj);
+    const user = { ...userObj, ...trialInfo };
+    const settings = { language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday', voice_alerts: 1, notification_sound: 1, voice_language: 'en-US', voice_speed: 1.0 };
 
     res.status(201).json({ token, user, settings });
   } catch (err) {
@@ -66,11 +84,12 @@ router.post('/login', async (req, res) => {
     }
 
     const token = generateToken(user.id);
-    const settings = await get(`SELECT language, theme, currency, time_format, timezone, first_day_of_week FROM settings WHERE user_id = ?`, [user.id]) || {
-      language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday'
+    const settings = await get(`SELECT * FROM settings WHERE user_id = ?`, [user.id]) || {
+      language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday', voice_alerts: 1, notification_sound: 1, voice_language: 'en-US', voice_speed: 1.0
     };
 
-    const userObj = { id: user.id, email: user.email, name: user.name, is_premium: user.is_premium, family_group_id: user.family_group_id };
+    const trialInfo = getTrialInfo(user);
+    const userObj = { id: user.id, email: user.email, name: user.name, is_premium: user.is_premium, family_group_id: user.family_group_id, created_at: user.created_at, ...trialInfo };
 
     res.json({ token, user: userObj, settings });
   } catch (err) {
@@ -107,8 +126,12 @@ router.post('/google', async (req, res) => {
     }
 
     const token = generateToken(user.id);
-    const settings = await get(`SELECT language, theme, currency, time_format, timezone, first_day_of_week FROM settings WHERE user_id = ?`, [user.id]);
-    const userObj = { id: user.id, email: user.email, name: user.name, is_premium: user.is_premium, family_group_id: user.family_group_id };
+    const settings = await get(`SELECT * FROM settings WHERE user_id = ?`, [user.id]) || {
+      language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday', voice_alerts: 1, notification_sound: 1, voice_language: 'en-US', voice_speed: 1.0
+    };
+
+    const trialInfo = getTrialInfo(user);
+    const userObj = { id: user.id, email: user.email, name: user.name, is_premium: user.is_premium, family_group_id: user.family_group_id, created_at: user.created_at, ...trialInfo };
 
     res.json({ token, user: userObj, settings });
   } catch (err) {
@@ -120,11 +143,15 @@ router.post('/google', async (req, res) => {
 // GET /api/auth/me
 router.get('/me', authMiddleware, async (req, res) => {
   try {
-    const settings = await get(`SELECT language, theme, currency, time_format, timezone, first_day_of_week FROM settings WHERE user_id = ?`, [req.user.id]) || {
-      language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday'
+    const dbUser = await get(`SELECT * FROM users WHERE id = ?`, [req.user.id]);
+    const settings = await get(`SELECT * FROM settings WHERE user_id = ?`, [req.user.id]) || {
+      language: 'en', theme: 'dark', currency: 'USD', time_format: '12h', timezone: 'UTC', first_day_of_week: 'monday', voice_alerts: 1, notification_sound: 1, voice_language: 'en-US', voice_speed: 1.0
     };
 
-    res.json({ user: req.user, settings });
+    const trialInfo = dbUser ? getTrialInfo(dbUser) : { is_premium: false, is_trial_active: false, trial_days_remaining: 0, has_access: false };
+    const userObj = { ...req.user, created_at: dbUser ? dbUser.created_at : null, ...trialInfo };
+
+    res.json({ user: userObj, settings });
   } catch (err) {
     console.error('Fetch me error:', err);
     res.status(500).json({ error: 'Failed to fetch user details.' });

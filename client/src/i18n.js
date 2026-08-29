@@ -78,7 +78,15 @@ export const TRANSLATIONS = {
     noRemindersYet: 'No upcoming reminders.',
     noThingsYet: 'No saved locations yet.',
     noSearchResults: 'No matching records found.',
-    sharedWithFamily: 'Shared with Family'
+    sharedWithFamily: 'Shared with Family',
+    oruviaAssistant: 'ORUVIA Assistant',
+    assistantWelcome: 'Hello! I am ORUVIA Assistant. How can I help you today?',
+    assistantTagline: "Ask anything or say 'Remind me...'",
+    askAssistantPlaceholder: "Type 'Remind me...' or 'Add milk'...",
+    thinking: 'Thinking...',
+    assistantError: "Sorry, I couldn't process your request right now. Please try again.",
+    voiceNotSupported: 'Voice recognition is not supported on your browser.',
+    smart: 'Smart'
   },
   hi: {
     dir: 'ltr',
