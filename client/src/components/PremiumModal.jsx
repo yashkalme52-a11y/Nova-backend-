@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Sparkles, Check, X, ShieldCheck, Zap, Users, Cloud, Search, Lock } from 'lucide-react';
+import { Sparkles, X, ShieldCheck, Zap, Users, Cloud, Search } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
+import Logo from './Logo';
 
 export const PremiumModal = ({ onClose }) => {
   const { t } = useSettings();
@@ -14,7 +15,7 @@ export const PremiumModal = ({ onClose }) => {
     setLoading(true);
     setSuccessMsg('');
     try {
-      const res = await api.checkoutPremium({});
+      await api.checkoutPremium({});
       await refreshUser();
       setSuccessMsg('✨ Congratulations! ORUVIA Lifetime Premium is now unlocked on your account.');
     } catch (err) {
@@ -47,10 +48,7 @@ export const PremiumModal = ({ onClose }) => {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" style={{ maxWidth: '560px' }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sparkles color="#f59e0b" size={24} />
-            <h3 style={{ fontSize: '20px', fontWeight: 700 }}>ORUVIA Premium</h3>
-          </div>
+          <Logo size="md" />
           <button className="btn-icon" style={{ width: '36px', height: '36px' }} onClick={onClose}>
             <X size={18} />
           </button>

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Settings, Globe, Moon, Sun, DollarSign, Clock, X } from 'lucide-react';
+import { Globe, Moon, Sun, DollarSign, Clock, X } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
+import Logo from './Logo';
 
 const LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -33,9 +34,7 @@ export const SettingsModal = ({ onClose, onOpenFamily }) => {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3 style={{ fontSize: '18px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Settings color="var(--accent-cyan)" /> {t.settings}
-          </h3>
+          <Logo size="sm" />
           <button className="btn-icon" style={{ width: '36px', height: '36px' }} onClick={onClose}>
             <X size={18} />
           </button>

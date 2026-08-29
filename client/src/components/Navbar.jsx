@@ -1,7 +1,8 @@
 import React from 'react';
-import { Search, Mic, Settings, User, Sparkles, Moon, Sun } from 'lucide-react';
+import { Search, Mic, Settings, User, Moon, Sun } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
+import Logo from './Logo';
 
 export const Navbar = ({ onOpenSearch, onOpenVoice, onOpenSettings, onOpenAccount, onOpenPremium }) => {
   const { t, settings, updateSettings } = useSettings();
@@ -13,7 +14,7 @@ export const Navbar = ({ onOpenSearch, onOpenVoice, onOpenSettings, onOpenAccoun
 
   return (
     <header style={{
-      padding: '16px 20px',
+      padding: '12px 20px',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -25,24 +26,7 @@ export const Navbar = ({ onOpenSearch, onOpenVoice, onOpenSettings, onOpenAccoun
       zIndex: 50
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div style={{
-          width: '42px',
-          height: '42px',
-          borderRadius: '14px',
-          background: 'linear-gradient(135deg, var(--accent-cyan), var(--accent-teal))',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 4px 12px var(--accent-glow)'
-        }}>
-          <Sparkles size={22} color="#050914" />
-        </div>
-        <div>
-          <h1 style={{ fontSize: '20px', fontWeight: 700, letterSpacing: '-0.5px', background: 'linear-gradient(135deg, var(--accent-cyan), var(--text-primary))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            {t.appName}
-          </h1>
-          <p style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{t.tagline}</p>
-        </div>
+        <Logo size="md" />
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

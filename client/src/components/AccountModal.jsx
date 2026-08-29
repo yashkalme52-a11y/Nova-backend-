@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { User, LogOut, Download, Trash2, X, Shield, Sparkles, Mail, Lock } from 'lucide-react';
+import { LogOut, Download, Trash2, X } from 'lucide-react';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
+import Logo from './Logo';
 
 export const AccountModal = ({ onClose, onOpenPremium }) => {
   const { t } = useSettings();
@@ -77,9 +78,7 @@ export const AccountModal = ({ onClose, onOpenPremium }) => {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <h3 style={{ fontSize: '18px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <User color="var(--accent-cyan)" /> {t.account}
-          </h3>
+          <Logo size="sm" />
           <button className="btn-icon" style={{ width: '36px', height: '36px' }} onClick={onClose}>
             <X size={18} />
           </button>
@@ -133,6 +132,11 @@ export const AccountModal = ({ onClose, onOpenPremium }) => {
           </div>
         ) : (
           <div>
+            <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+              <Logo size="lg" className="justify-center" />
+              <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '6px' }}>{t.tagline}</p>
+            </div>
+
             <div style={{ display: 'flex', borderBottom: '1px solid var(--surface-border)', marginBottom: '16px' }}>
               <button
                 onClick={() => setIsLoginTab(true)}
