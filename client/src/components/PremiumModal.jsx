@@ -10,6 +10,7 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
   const { user, refreshUser } = useAuth();
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   const [purchaseTokenInput, setPurchaseTokenInput] = useState('');
   const [showTokenInput, setShowTokenInput] = useState(false);
@@ -17,18 +18,21 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
   const handleCheckout = async () => {
     setLoading(true);
     setSuccessMsg('');
+    setErrorMsg('');
     try {
       // If running inside Android WebView with Google Play Billing Bridge
       if (window.AndroidBillingBridge) {
         window.AndroidBillingBridge.launchBillingFlow('oruvia_lifetime_premium');
+        setSuccessMsg('Launching Google Play Purchase window...');
         return;
       }
-      // Server-verified entitlement grant
-      const res = await api.checkoutPremium({});
-      await refreshUser();
-      setSuccessMsg('✨ Congratulations! ORUVIA Lifetime Premium is now unlocked on your account.');
+
+      // Prompts user that native Google Play checkout is active
+      setErrorMsg('Google Play Purchase flow must be completed in the Android App or via Purchase Token verification.');
+      setShowTokenInput(true);
     } catch (err) {
       console.error(err);
+      setErrorMsg(err.message || 'Checkout action failed.');
     } finally {
       setLoading(false);
     }
@@ -39,6 +43,7 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
     if (!purchaseTokenInput.trim()) return;
     setLoading(true);
     setSuccessMsg('');
+    setErrorMsg('');
     try {
       const res = await api.verifyGooglePlayToken({
         productId: 'oruvia_lifetime_premium',
@@ -49,7 +54,7 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
       setShowTokenInput(false);
       setPurchaseTokenInput('');
     } catch (err) {
-      alert(err.message || 'Token verification failed.');
+      setErrorMsg(err.message || 'Token verification failed.');
     } finally {
       setLoading(false);
     }
@@ -57,16 +62,19 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
 
   const handleRestore = async () => {
     setLoading(true);
+    setSuccessMsg('');
+    setErrorMsg('');
     try {
       const res = await api.verifyPremium();
       await refreshUser();
       if (res.is_premium) {
         setSuccessMsg('Purchases verified! Premium active.');
       } else {
-        alert('No existing lifetime purchase record found for this account.');
+        setErrorMsg('No existing verified lifetime purchase record found for this account.');
       }
     } catch (err) {
       console.error(err);
+      setErrorMsg('Failed to restore purchases.');
     } finally {
       setLoading(false);
     }
@@ -140,6 +148,12 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
           </div>
         )}
 
+        {errorMsg && (
+          <div style={{ padding: '12px', borderRadius: '12px', background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', fontSize: '13px', textAlign: 'center', marginBottom: '16px' }}>
+            {errorMsg}
+          </div>
+        )}
+
         {isPremium ? (
           <div style={{ textAlign: 'center', padding: '12px', background: 'var(--pill-bg)', borderRadius: '12px', fontWeight: 600, color: 'var(--accent-cyan)' }}>
             ✓ Premium Lifetime Access Active
@@ -147,7 +161,7 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <button className="btn-primary" style={{ width: '100%', fontSize: '16px', padding: '14px' }} onClick={handleCheckout} disabled={loading}>
-              <ShieldCheck size={20} /> Unlock Lifetime Access ($29.99)
+              <ShieldCheck size={20} /> Purchase Google Play Entitlement ($29.99)
             </button>
             <button className="btn-secondary" style={{ width: '100%', fontSize: '12px' }} onClick={handleRestore} disabled={loading}>
               Restore Lifetime Purchase
@@ -172,7 +186,7 @@ export const PremiumModal = ({ onClose, onOpenLegal }) => {
                   required
                 />
                 <button type="submit" className="btn-primary" style={{ fontSize: '12px', whiteSpace: 'nowrap' }} disabled={loading}>
-                  Verify
+                  Verify Token
                 </button>
               </form>
             )}

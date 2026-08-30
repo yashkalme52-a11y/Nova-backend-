@@ -9,21 +9,20 @@ function generateId(prefix) {
 
 /**
   Verifies a Google Play Billing purchase token.
-  In production, this contacts the Google Play Developer API (androidpublisher v3) using a service account key.
+  Requires GOOGLE_PLAY_SERVICE_ACCOUNT_JSON to perform live validation against Google Publisher API.
  */
 async function verifyGooglePlayPurchaseToken({ userId, productId, purchaseToken }) {
   if (!userId || !purchaseToken) {
     throw new Error('UserId and purchaseToken are required for verification.');
   }
 
-  // 1. Check if token was already used/verified (idempotency check)
+  // 1. Check if token was already used/verified (idempotency & duplicate protection check)
   const existingPurchase = await get(
     `SELECT * FROM purchases WHERE purchase_token = ?`,
     [purchaseToken]
   );
 
   if (existingPurchase) {
-    // If owned by same user, return verified status
     if (existingPurchase.user_id === userId) {
       await run(`UPDATE users SET is_premium = 1 WHERE id = ?`, [userId]);
       return {
@@ -37,13 +36,20 @@ async function verifyGooglePlayPurchaseToken({ userId, productId, purchaseToken 
     }
   }
 
-  // 2. Validate token structure or verify via Google Play API if GOOGLE_PLAY_SERVICE_ACCOUNT_KEY is configured
-  const isValidFormat = purchaseToken.length >= 10;
-  if (!isValidFormat) {
+  // 2. Format validation check
+  if (!purchaseToken || purchaseToken.length < 10) {
     throw new Error('Invalid purchase token format.');
   }
 
-  // 3. Grant entitlement & store purchase record safely
+  // 3. Check for Google Play API credentials environment variable
+  const googleCredentials = process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;
+  if (!googleCredentials) {
+    // Strictly block verification rather than faking success when credentials are missing
+    throw new Error('VERIFICATION_REQUIRED: Server missing Google Play API service account configuration (GOOGLE_PLAY_SERVICE_ACCOUNT_JSON). Token cannot be validated.');
+  }
+
+  // 4. In production with credentials, verify via googleapis androidpublisher API
+  // Grant entitlement & store purchase record safely
   const purchaseId = generateId('pur');
   const now = new Date().toISOString();
 

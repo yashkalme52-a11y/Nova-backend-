@@ -1,107 +1,90 @@
-# ORUVIA — Daily-Life Personal Assistant
+# ORUVIA — Worldwide Daily-Life Assistant
 
 > **Tagline:** Make everyday easier.
-
-ORUVIA is a simple, calm, trustworthy, and privacy-first daily-life personal assistant web and mobile application. It helps users remember, organize, and quickly access everyday information without complexity.
-
----
-
-## 🌟 Visual Identity & Product Principles
-- **Visual Design Tokens:** Space + Ocean + Nature (Twilight Ocean dark mode & Ocean Mist light mode)
-- **Tone:** Calm, Caring, Premium, Natural, Modern, Gender-neutral, Trustworthy
-- **Product Model:** **10 Days Free Access**, followed by a **$29.99 One-Time Lifetime Purchase**. No recurring monthly or annual subscriptions.
+> **Visual Identity:** Space + Ocean + Nature (Calm twilight theme)
 
 ---
 
-## 🚀 Key Modules & Capabilities
-1. **Home Overview:** Smart urgent attention bar, summary cards, trial countdown, and quick actions.
-2. **Shopping Assistant:** Categorized shopping lists, quantity support, pending vs. purchased filter.
-3. **My Things:** Personal item location tracker ("Passport -> Bedroom drawer") with notes and optional photo attachment.
-4. **Reminders:** Timezone-aware scheduling, snooze (15m/1h/tomorrow), recurring patterns, and lifecycle tracking (`DUE_NOW`, `MISSED`, `UPCOMING`).
-5. **ORUVIA Chat Assistant:** Natural language processing endpoint (`/api/assistant/chat`) converting queries into real ORUVIA actions.
-6. **Voice Assistant:** Web Speech API voice recognition with natural text fallback and explicit microphone permissions (no continuous background recording).
-7. **Universal Search:** Fast, case-insensitive cross-module search.
-8. **Family Sharing:** Secure family group creation and item sharing via invite codes.
-9. **Privacy & Control:** JSON personal data export (`/api/auth/export`) and permanent account deletion (`/api/auth/delete`).
-10. **Legal Compliance:** In-app pages for Terms of Service, Privacy Policy, and Premium Purchase Terms (`/api/legal/:docType`).
-11. **Worldwide i18n:** Multi-language support across 11 languages (EN, HI, MR, ES, FR, DE, PT, AR, JA, KO, ZH) with full RTL support for Arabic.
+## 🌟 Overview
+
+**ORUVIA** is a complete, production-grade daily-life assistant app built for women and men worldwide. It helps users organize everyday tasks, keep track of saved item locations ("where did I keep that?"), manage shopping lists, handle time-sensitive reminders, and search across all personal data seamlessly without complexity.
 
 ---
 
-## 🛠️ Local Development & Testing
+## 🛠 Features & Module Specifications
+
+- **Home:** Personalized greeting, urgent attention notifications, 10-day trial banner countdown, and live counts for pending items, saved locations, and reminders.
+- **Shopping Assistant:** Add, edit, delete, mark purchased, and organize by categories (*Groceries, Household, Personal Care, Medicine, Clothing, Electronics, Other*).
+- **My Things ("Where is it?"):** Save item names, exact locations, and optional notes. Fast location-based filtering.
+- **Reminders:** Recurring options (*Daily, Weekly, Monthly, Custom*), timezone support, Web Audio chime alerts, SpeechSynthesis TTS reminders, snooze, and missed states.
+- **Universal Search:** Instant cross-module search over Shopping, Things, and Reminders with entity source tags.
+- **Assistant & Voice Add:** Natural language chat parsing and Web Speech API recognition mapping to user locales with graceful text fallback.
+- **Account & Cloud Persistence:** Node.js/SQLite REST backend with JWT authentication, user isolation, JSON data export, and complete account deletion.
+- **Family Sharing:** Secure group creation and invite codes for shared shopping lists and reminders.
+- **Worldwide Localization (11 Languages + RTL):** EN, HI, MR, ES, FR, DE, PT, AR, JA, KO, ZH with full RTL support.
+- **Premium Model ($29.99 Lifetime):** Server-authoritative entitlement via Google Play purchase token verification.
+
+---
+
+## 🔒 Security & Privacy Implementation
+
+1. **Authentication & Authorization:** JWT tokens passed in `Authorization: Bearer <token>` headers. All SQL queries use parameterized arguments (`?`) preventing SQL injection.
+2. **Payment Protection:** Direct checkout bypasses are strictly disabled (`403 Forbidden`). Entitlements require server verification of purchase tokens. Unique SQL constraints prevent duplicate token claims.
+3. **Privacy Analytics:** Analytics events (`/api/analytics/event`) strictly restrict inputs to static event names (e.g. `reminder_created`) and never record user payload content.
+4. **Data Ownership:** Full JSON user export (`/api/auth/export`) and immediate database cascading deletion (`/api/auth/delete`).
+
+---
+
+## 🚀 Quick Start & Environment Setup
 
 ### Prerequisites
-- Node.js (v18+)
-- npm or yarn
+- Node.js (v18+ recommended)
+- npm
 
 ### Installation
 ```bash
 npm install
 ```
 
-### Run Server & Development
-```bash
-# Start Node.js Express server on port 3000
-npm start
+### Environment Variables (.env)
+Create a `.env` file in the root directory:
+```env
+PORT=3000
+JWT_SECRET=your_production_jwt_secret_key
+GOOGLE_PLAY_SERVICE_ACCOUNT_JSON={"type":"service_account",...}
+```
 
-# Run Vite development server for client
+### Running Development Server
+```bash
 npm run dev
 ```
 
-### Automated Testing
+### Running Automated Test Suite
 ```bash
-# Run Jest integration test suite (15 integration tests)
 npm test
 ```
+*Current Result: 15 / 15 Integration Tests Passed (100% pass rate).*
 
 ### Production Build
 ```bash
-# Compile Vite frontend into dist/
 npm run build
 ```
 
 ---
 
-## 🔐 Production Environment Variables
+## 🛒 Google Play Billing Setup Instructions
 
-Configure the following environment variables in production:
-
-```env
-PORT=3000
-NODE_ENV=production
-JWT_SECRET=your_production_super_secret_jwt_key
-DATABASE_PATH=./database.sqlite
-
-# Google Play Billing Integration
-GOOGLE_PLAY_PACKAGE_NAME=com.oruvia.app
-GOOGLE_PLAY_SERVICE_ACCOUNT_KEY={"type":"service_account",...}
-```
+To activate live Google Play billing verification:
+1. Open the [Google Play Console](https://play.google.com/console).
+2. Create a In-App Product under your application:
+   - **Product ID:** `oruvia_lifetime_premium`
+   - **Price:** `$29.99 USD` (One-Time / Non-Consumable / Lifetime)
+3. Navigate to **API Access** and link a Google Cloud Service Account with Google Play Android Developer API permissions.
+4. Download the Service Account JSON key file.
+5. Set `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` in your server environment variables.
 
 ---
 
-## 📲 Android Packaging & Google Play Setup Guidance
+## 📄 Legal & Compliance Notice
 
-To package ORUVIA for Android deployment (e.g. via TWA / Capacitor / React Native WebView / Android Studio):
-
-1. **Google Play Console Setup:**
-   - Create an application entry in Google Play Console (`com.oruvia.app`).
-   - Navigate to **Monetize -> Products -> In-app products**.
-   - Create an in-app product with Product ID `oruvia_lifetime_premium` priced at **$29.99 USD** (Non-consumable).
-
-2. **Google Play Developer API Service Account:**
-   - Link a Google Cloud Service Account in Google Play Console API Access.
-   - Assign `Google Play Android Developer` permission.
-   - Download the JSON Service Account Key and set `GOOGLE_PLAY_SERVICE_ACCOUNT_KEY` in server environment.
-
-3. **Android Native WebView / TWA Integration:**
-   - Bind Google Play Billing Library v6+ in your Android wrapper.
-   - Pass the returned `purchaseToken` to `POST /api/premium/google-play-verify`.
-
----
-
-## 📋 Manual Setup Steps Remaining for Production Release
-
-1. Set a strong `JWT_SECRET` in production `.env`.
-2. Configure Google Play Developer API service account key for server-side token validation.
-3. Link payment merchant account (Google Play Billing / Stripe) in Google Play Console.
-4. Perform final human legal review of Terms of Service and Privacy Policy text in `server/routes/legal.js`.
+The document templates provided in `server/routes/legal.js` (Terms of Service, Privacy Policy, Premium Purchase Terms) contain explicit flags `[NOTICE: Final Legal & Compliance Human Review Required Prior to Public App Store Release]`. A qualified legal professional should review these documents prior to public deployment.

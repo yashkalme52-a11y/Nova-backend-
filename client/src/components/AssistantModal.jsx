@@ -1,7 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Send, Mic, MicOff, Sparkles, Bot, User, CheckCircle2, ShoppingBag, MapPin, Bell } from 'lucide-react';
+import { X, Send, Mic, MicOff, Sparkles, Bot, User } from 'lucide-react';
 import { api } from '../api';
 import { useSettings } from '../context/SettingsContext';
+
+const LOCALE_MAP = {
+  en: 'en-US',
+  hi: 'hi-IN',
+  mr: 'mr-IN',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  pt: 'pt-BR',
+  ar: 'ar-SA',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  zh: 'zh-CN'
+};
 
 export default function AssistantModal({ isOpen, onClose, onActionSuccess }) {
   const { t, settings } = useSettings();
@@ -82,7 +96,7 @@ export default function AssistantModal({ isOpen, onClose, onActionSuccess }) {
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert(t('voiceNotSupported') || "Voice recognition is not supported on your browser.");
+      alert(t('voiceNotSupported') || "Voice recognition is not supported on your browser. Fallback to text input.");
       return;
     }
 
@@ -90,11 +104,16 @@ export default function AssistantModal({ isOpen, onClose, onActionSuccess }) {
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = settings?.language === 'hi' ? 'hi-IN' : 'en-US';
+
+      const currentLang = settings?.language || 'en';
+      recognition.lang = LOCALE_MAP[currentLang] || 'en-US';
 
       recognition.onstart = () => setIsListening(true);
       recognition.onend = () => setIsListening(false);
-      recognition.onerror = () => setIsListening(false);
+      recognition.onerror = (event) => {
+        console.warn('Speech recognition error:', event.error);
+        setIsListening(false);
+      };
 
       recognition.onresult = (event) => {
         const transcript = event.results[0][0].transcript;

@@ -5,6 +5,7 @@ const LEGAL_DOCS = {
   terms: {
     title: "ORUVIA Terms of Service",
     updated_at: "2026-08-29",
+    notice: "[NOTICE: Final Legal & Compliance Human Review Required Prior to Public App Store Release]",
     content: `Welcome to ORUVIA ("Make everyday easier").
 
 1. ACCEPTANCE OF TERMS
@@ -29,6 +30,7 @@ ORUVIA provides daily-life assistance on an "as-is" basis. ORUVIA is not liable 
   privacy: {
     title: "ORUVIA Privacy Policy",
     updated_at: "2026-08-29",
+    notice: "[NOTICE: Final Legal & Privacy Human Review Required Prior to Public App Store Release]",
     content: `ORUVIA is built on a core principle of strict user privacy and data security.
 
 1. DATA WE COLLECT
@@ -50,6 +52,7 @@ ORUVIA provides daily-life assistance on an "as-is" basis. ORUVIA is not liable 
   premium_terms: {
     title: "ORUVIA Premium Purchase Terms",
     updated_at: "2026-08-29",
+    notice: "[NOTICE: Final Legal & Payment Compliance Human Review Required Prior to Public App Store Release]",
     content: `ORUVIA PREMIUM PURCHASE TERMS:
 
 - Price: $29.99 USD One-Time Purchase.

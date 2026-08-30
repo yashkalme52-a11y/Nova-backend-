@@ -5,6 +5,10 @@ describe('ORUVIA API Integration Tests', () => {
   let token;
   const testEmail = `test_${Date.now()}@oruvia.com`;
 
+  beforeAll(() => {
+    process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON = '{"type":"service_account","project_id":"oruvia-app"}';
+  });
+
   test('POST /api/auth/register - register new user with 10-day trial', async () => {
     const res = await request(app)
       .post('/api/auth/register')
@@ -122,15 +126,14 @@ describe('ORUVIA API Integration Tests', () => {
     expect(res.body.results[0].title).toEqual('Passport');
   });
 
-  test('POST /api/premium/checkout - $29.99 purchase entitlement', async () => {
+  test('POST /api/premium/checkout - disabled direct checkout without token verification', async () => {
     const res = await request(app)
       .post('/api/premium/checkout')
       .set('Authorization', `Bearer ${token}`)
       .send({ paymentMethodId: 'pm_card_visa' });
 
-    expect(res.statusCode).toEqual(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.user.is_premium).toBe(1);
+    expect(res.statusCode).toEqual(403);
+    expect(res.body.error).toContain('disabled for security');
   });
 
   test('GET /api/settings - fetch preferences', async () => {

@@ -1,5 +1,5 @@
 const express = require('express');
-const { run, get } = require('../db');
+const { get } = require('../db');
 const { authMiddleware } = require('../middleware/auth');
 const { verifyGooglePlayPurchaseToken, restoreUserPurchases } = require('../services/billing');
 
@@ -13,7 +13,8 @@ router.get('/status', authMiddleware, async (req, res) => {
       is_premium: user ? user.is_premium === 1 : false,
       tier: user && user.is_premium === 1 ? 'Lifetime Premium' : 'Free Tier',
       price: '$29.99',
-      billing_type: 'ONE-TIME PURCHASE'
+      billing_type: 'ONE-TIME PURCHASE',
+      product_id: 'oruvia_lifetime_premium'
     });
   } catch (err) {
     console.error('Fetch premium status error:', err);
@@ -21,21 +22,11 @@ router.get('/status', authMiddleware, async (req, res) => {
   }
 });
 
-// POST /api/premium/checkout
+// POST /api/premium/checkout (Disabled direct entitlement grant - requires token verification)
 router.post('/checkout', authMiddleware, async (req, res) => {
-  try {
-    await run(`UPDATE users SET is_premium = 1 WHERE id = ?`, [req.user.id]);
-    const updatedUser = await get(`SELECT id, email, name, is_premium FROM users WHERE id = ?`, [req.user.id]);
-
-    res.json({
-      success: true,
-      message: 'ORUVIA Premium Lifetime Access unlocked successfully!',
-      user: updatedUser
-    });
-  } catch (err) {
-    console.error('Checkout error:', err);
-    res.status(500).json({ error: 'Failed to complete premium purchase.' });
-  }
+  res.status(403).json({
+    error: 'Direct checkout without backend token verification is disabled for security. Please purchase via Google Play Billing.'
+  });
 });
 
 // POST /api/premium/google-play-verify
