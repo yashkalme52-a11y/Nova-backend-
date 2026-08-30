@@ -1,9 +1,12 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const https = require('https');
 const { run, get, all } = require('../db');
 const { authMiddleware, generateToken } = require('../middleware/auth');
+const { rateLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
+const authRateLimiter = rateLimiter({ windowMs: 15 * 60 * 1000, max: 50 });
 
 function generateId() {
   return 'usr_' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36);
@@ -25,8 +28,43 @@ function getTrialInfo(user) {
   };
 }
 
+/**
+  Verifies a Google OAuth ID Token against Google's tokeninfo API.
+ */
+function verifyGoogleIdToken(idToken) {
+  return new Promise((resolve, reject) => {
+    if (!idToken || typeof idToken !== 'string') {
+      return reject(new Error('Missing or invalid idToken format.'));
+    }
+
+    const url = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`;
+    https.get(url, (res) => {
+      let data = '';
+      res.on('data', chunk => { data += chunk; });
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(data);
+          if (res.statusCode === 200 && parsed.email) {
+            resolve({
+              email: parsed.email.toLowerCase().trim(),
+              name: parsed.name || parsed.given_name || parsed.email.split('@')[0],
+              sub: parsed.sub
+            });
+          } else {
+            reject(new Error(parsed.error_description || 'Invalid Google ID token.'));
+          }
+        } catch (err) {
+          reject(new Error('Failed to parse Google verification response.'));
+        }
+      });
+    }).on('error', (err) => {
+      reject(err);
+    });
+  });
+}
+
 // POST /api/auth/register
-router.post('/register', async (req, res) => {
+router.post('/register', authRateLimiter, async (req, res) => {
   try {
     const { email, password, name } = req.body;
     if (!email || !password || !name) {
@@ -66,7 +104,7 @@ router.post('/register', async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post('/login', async (req, res) => {
+router.post('/login', authRateLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
@@ -99,22 +137,31 @@ router.post('/login', async (req, res) => {
 });
 
 // POST /api/auth/google
-router.post('/google', async (req, res) => {
+router.post('/google', authRateLimiter, async (req, res) => {
   try {
-    const { email, name, googleId } = req.body;
-    if (!email || !name) {
-      return res.status(400).json({ error: 'Google email and name are required.' });
+    const { idToken } = req.body;
+    if (!idToken) {
+      return res.status(400).json({ error: 'Cryptographic Google idToken is required for Google Sign-In.' });
     }
 
-    let user = await get(`SELECT * FROM users WHERE email = ?`, [email.toLowerCase().trim()]);
+    let payload;
+    try {
+      payload = await verifyGoogleIdToken(idToken);
+    } catch (verr) {
+      return res.status(401).json({ error: 'Google ID token verification failed: ' + verr.message });
+    }
+
+    const { email, name, sub } = payload;
+
+    let user = await get(`SELECT * FROM users WHERE email = ?`, [email]);
     if (!user) {
       const userId = generateId();
-      const hashedPassword = await bcrypt.hash(googleId || 'google_auth_dummy_pass_' + Date.now(), 10);
+      const hashedPassword = await bcrypt.hash(sub || 'google_sub_secret_' + Date.now(), 10);
       const createdAt = new Date().toISOString();
 
       await run(
         `INSERT INTO users (id, email, password, name, is_premium, family_group_id, created_at) VALUES (?, ?, ?, ?, 0, NULL, ?)`,
-        [userId, email.toLowerCase().trim(), hashedPassword, name.trim(), createdAt]
+        [userId, email, hashedPassword, name, createdAt]
       );
 
       await run(
@@ -122,7 +169,7 @@ router.post('/google', async (req, res) => {
         [userId]
       );
 
-      user = { id: userId, email: email.toLowerCase().trim(), name: name.trim(), is_premium: 0, family_group_id: null };
+      user = { id: userId, email, name, is_premium: 0, family_group_id: null, created_at: createdAt };
     }
 
     const token = generateToken(user.id);

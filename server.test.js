@@ -26,6 +26,19 @@ describe('ORUVIA API Integration Tests', () => {
     token = res.body.token;
   });
 
+  test('POST /api/auth/google - reject unverified Google auth payload without idToken', async () => {
+    const res = await request(app)
+      .post('/api/auth/google')
+      .send({
+        email: 'spoofed@google.com',
+        name: 'Spoofed User',
+        googleId: '123456789'
+      });
+
+    expect(res.statusCode).toEqual(400);
+    expect(res.body.error).toContain('idToken is required');
+  });
+
   test('POST /api/assistant/chat - assistant parses reminder intent', async () => {
     const res = await request(app)
       .post('/api/assistant/chat')

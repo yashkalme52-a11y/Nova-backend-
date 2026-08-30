@@ -23,7 +23,7 @@ export default function AssistantModal({ isOpen, onClose, onActionSuccess }) {
     {
       id: 'welcome',
       sender: 'assistant',
-      text: t('assistantWelcome') || "Hello! I am ORUVIA Assistant. How can I help you today?",
+      text: t?.assistantWelcome || "Hello! I am ORUVIA Assistant. How can I help you today?",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -79,7 +79,7 @@ export default function AssistantModal({ isOpen, onClose, onActionSuccess }) {
         {
           id: 'err_' + Date.now(),
           sender: 'assistant',
-          text: t('assistantError') || "Sorry, I couldn't process your request right now. Please try again.",
+          text: t?.assistantError || "Sorry, I couldn't process your request right now. Please try again.",
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
@@ -96,7 +96,7 @@ export default function AssistantModal({ isOpen, onClose, onActionSuccess }) {
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert(t('voiceNotSupported') || "Voice recognition is not supported on your browser. Fallback to text input.");
+      alert(t?.voiceNotSupported || "Voice recognition is not supported on your browser. Fallback to text input.");
       return;
     }
 
@@ -143,13 +143,13 @@ export default function AssistantModal({ isOpen, onClose, onActionSuccess }) {
             </div>
             <div>
               <h3 className="font-semibold text-slate-100 flex items-center gap-2">
-                {t('oruviaAssistant') || 'ORUVIA Assistant'}
+                {t?.oruviaAssistant || 'ORUVIA Assistant'}
                 <span className="text-[10px] bg-sky-500/10 text-sky-400 border border-sky-500/20 px-2 py-0.5 rounded-full uppercase tracking-wider font-bold">
-                  {t('smart') || 'Smart'}
+                  {t?.smart || 'Smart'}
                 </span>
               </h3>
               <p className="text-xs text-slate-400">
-                {t('assistantTagline') || "Ask anything or say 'Remind me...'"}
+                {t?.assistantTagline || "Ask anything or say 'Remind me...'"}
               </p>
             </div>
           </div>
@@ -205,7 +205,7 @@ export default function AssistantModal({ isOpen, onClose, onActionSuccess }) {
               </div>
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-400 flex items-center space-x-2">
                 <span className="w-2 h-2 bg-sky-400 rounded-full animate-ping" />
-                <span>{t('thinking') || 'Thinking...'}</span>
+                <span>{t?.thinking || 'Thinking...'}</span>
               </div>
             </div>
           )}
@@ -255,7 +255,7 @@ export default function AssistantModal({ isOpen, onClose, onActionSuccess }) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            placeholder={t('askAssistantPlaceholder') || "Type 'Remind me...' or 'Add milk'..."}
+            placeholder={t?.askAssistantPlaceholder || "Type 'Remind me...' or 'Add milk'..."}
             className="flex-1 bg-slate-950 border border-slate-800 focus:border-sky-500/50 text-slate-100 placeholder-slate-500 text-sm rounded-2xl px-4 py-3 outline-none transition-colors"
           />
 
